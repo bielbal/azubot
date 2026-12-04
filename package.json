@@ -1,0 +1,23 @@
+{
+  "name": "azubot",
+  "module": "src/index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "typecheck": "bun check"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/node": "^26.6.11",
+    "tsc": "^2.0.4",
+    "tsx": "^4.23.15"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  },
+  "dependencies": {
+    "chalk": "^6.0.1",
+    "mongoose": "^9.13.2",
+    "seyfert": "^6.0.0"
+  }
+}
