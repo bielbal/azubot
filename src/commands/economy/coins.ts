@@ -24,7 +24,7 @@ export default class CoinsCommand extends Command {
 
 
     if (!user) {
-      const newUser = new userModel({ userId: String(user.id) });
+      const newUser = new userModel({ userId: String(usr.id) });
       await newUser.save();
       return await ctx.editOrReply({
         content: `${ctx.author} | Use o comando novamente.`,
