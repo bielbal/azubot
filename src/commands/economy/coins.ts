@@ -40,7 +40,7 @@ export default class CoinsCommand extends Command {
             },
           })) + 1
         }**.`;
-      const pronoun = usr.id === usr.author.id ? 'Você' : usr.username
+      const pronoun = usr.id === user.author.id ? 'Você' : user.username
     return await ctx.editOrReply({
       content: `${pronoun} tem <:money:1576742261776060487> ${user.coins.toLocaleString("pt-BR")} coins em sua carteira.${extra}`,
     });
