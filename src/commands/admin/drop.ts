@@ -34,9 +34,28 @@ export default class DropCommand extends Command {
     const allowAdm = ctx.options.permitir_adm ?? false;
     const channelId = ctx.options.canal?.id ?? ctx.channelId;
 
-    if (!Number.isInteger(qtd) || qtd < 1 || qtd > 50 || !Number.isInteger(valor) || valor < 1 || !ms || ms < 10_000 || ms > 86_400_000) {
-      return await ctx.write({ content: "Parâmetros inválidos! Verifique quantidade (1-50), valor e tempo (10s a 24h).", flags: MessageFlags.Ephemeral });
+
+    if (
+      !Number.isInteger(qtd) || qtd < 1 || qtd > 50 ||
+      !Number.isInteger(valor) || valor < 1 ||
+      !ms || ms < 10_000 || ms > 86_400_000
+    ) {
+      return await ctx.write({
+        content: [
+          "❌ **Uso incorreto do comando!**",
+          "",
+          "**Formato:** `!drop <quantidade> <tempo> <valor> [permitir_adm] [canal]`",
+          "**Exemplos:**",
+          "• `!drop 5 1m 500` *(5 ganhadores, 1 minuto, 500 coins cada)*",
+          "• `!drop 3 30s 1000 true` *(permite ADMs)*",
+          "• `!drop 2 5m 2500 false #geral` *(envia em outro canal)*",
+          "",
+          "-# **Limites:** Quantidade `1 a 50` • Tempo `10s a 24h` (`s`, `m`, `h`) • Valor `1 a 10.000.000`",
+        ].join("\n"),
+        flags: MessageFlags.Ephemeral,
+      });
     }
+
 
     const total = qtd * valor;
     const author = await userModel.findOneAndUpdate(
