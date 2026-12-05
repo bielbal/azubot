@@ -7,7 +7,6 @@ import {
   definePlugins,
 } from "seyfert";
 import mongo from "./database/mongo.ts";
-import { userModel } from "./database/schemas/_user.ts";
 import { Yuna } from "yunaforseyfert";
 
 declare module "seyfert" {
@@ -34,7 +33,7 @@ const client = new Client({
   }),
   commands: {
     prefix: () => {
-      return ["a"];
+      return ["."];
     },
     reply: (ctx) => true,
     deferReplyResponse: (ctx) => ({
@@ -43,22 +42,13 @@ const client = new Client({
   },
   plugins: definePlugins(
         Yuna.plugin({
-            // ...
-            resolver: {
-              useFallbackSubCommand: true,
-              /**
-               * Event to be emitted each time the commands are prepared.
-              */
-              afterPrepare: (metadata) => {
-                  client.logger.debug(`Ready to use ${metadata.commands.length} commands !`);
-              },
-            }, // or simply resolver: true to enable it with default settings,
-        }),
+          parser: true
+        })
     ),
 });
 
 client.start().then(() => {
   mongo();
   client.uploadCommands({ cachePath: "./commands.json" });
-  Yuna.commands.prepare(client /* your bot's client */)
+
 })
