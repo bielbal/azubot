@@ -4,7 +4,7 @@ import {
   ActionRow, Button, Embed, MessageFlags, ChannelType,
   IgnoreCommand,
 } from "seyfert";
-import { ButtonStyle, PermissionFlagsBits } from "seyfert/lib/types";
+import { ButtonStyle, PermissionFlagsBits } from "seyfert";
 import { userModel } from "../../database/schemas/_user.ts";
 
 function parseTime(str: string): number | null {
