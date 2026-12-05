@@ -16,9 +16,14 @@ const options = {
 @Options(options)
 export default class CoinsCommand extends Command {
   async run(ctx: CommandContext<typeof options>) {
-    let usr = ctx.options??ctx.author
+    let usr = ctx.options.user??ctx.author
     await ctx.deferReply();
 
+    if (usr.bot) {
+      return await ctx.editOrReply({
+        content: `Aplicações não são suportadas.`
+      })
+    }
     const user = await userModel
       .findOne({ userId: String(usr.id) })
 
