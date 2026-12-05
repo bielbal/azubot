@@ -3,9 +3,9 @@ import { config } from "seyfert";
 export default config.bot({
   token: process.env.TOKEN ?? "",
   locations: {
-    base: "src", // replace with "src" if using bun
+    base: "src",
     commands: "commands",
-    events: "events",
+    // events: "events"
   },
   intents: ["Guilds", "GuildMembers", "GuildMessages", "MessageContent"],
 });

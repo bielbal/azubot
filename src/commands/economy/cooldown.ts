@@ -37,7 +37,7 @@ export default class CooldownCommand extends Command {
     const embed = new Embed({
       title: "Cooldown",
       description: `- ${DailyTimestamp ? "<:uncheck:1578505724269559968>" : "<a:check:1578505298648498268>"} Diário: ${DailyTimestamp ? "{time}".replace("{time}", `<t:${String(Math.floor((lastDailyTimestamp + miliseconds) / 1000))}:R>`) : "disponível."}`,
-      color: parseInt(DailyTimestamp ? 'eb3734': '6beb34', 16),
+      color: parseInt(DailyTimestamp ? "eb3734" : "6beb34", 16),
     });
     return await ctx.editOrReply({
       embeds: [embed],

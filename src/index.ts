@@ -6,6 +6,7 @@ import {
   ActivityType,
 } from "seyfert";
 import mongo from "./database/mongo.ts";
+import { userModel } from "./database/schemas/_user.ts";
 
 declare module "seyfert" {
   interface SeyfertRegistry {
@@ -15,20 +16,14 @@ declare module "seyfert" {
   }
 }
 
-const client = new Client({
+
+
+const client = new Client({ 
   presence: (shardId) => ({
     status: PresenceUpdateStatus.Online,
     activities: [
       {
-        name: "Apostando com amigos",
-        type: ActivityType.Competing,
-      },
-      {
-        name: "Gerando drop super-ricos",
-        type: ActivityType.Playing,
-      },
-      {
-        name: `Pegando coins `,
+        name: `Um economia brilhante`,
         type: ActivityType.Competing,
       },
     ],
@@ -37,7 +32,7 @@ const client = new Client({
   }),
   commands: {
     prefix: () => {
-      return ["a"];
+      return ["-"];
     },
     reply: (ctx) => true,
     deferReplyResponse: (ctx) => ({
