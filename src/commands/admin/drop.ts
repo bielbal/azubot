@@ -4,7 +4,7 @@ import {
   ActionRow, Button, Embed, MessageFlags, ChannelType,
   IgnoreCommand,
 } from "seyfert";
-import { ButtonStyle, PermissionFlagsBits } from "seyfert";
+import { ButtonStyle, PermissionFlagsBits } from "seyfert/lib/types";
 import { userModel } from "../../database/schemas/_user.ts";
 
 function parseTime(str: string): number | null {
@@ -13,6 +13,18 @@ function parseTime(str: string): number | null {
   const mult: Record<string, number> = { s: 1000, m: 60_000, h: 3_600_000 };
   return Number(m[1]) * mult[m[2]];
 }
+
+const USAGE_MSG = [
+  "❌ **Uso incorreto do comando!**",
+  "",
+  "**Formato:** `!drop <quantidade> <tempo> <valor> [permitir_adm] [canal]`",
+  "**Exemplos:**",
+  "• `!drop 5 1m 500` *(5 ganhadores, 1 minuto, 500 coins cada)*",
+  "• `!drop 3 30s 1000 true` *(permite ADMs)*",
+  "• `!drop 2 5m 2500 false #geral` *(envia em outro canal)*",
+  "",
+  "-# **Limites:** Quantidade `1 a 50` • Tempo `10s a 24h` (`s`, `m`, `h`) • Valor `1 a 10.000.000`",
+].join("\n");
 
 const options = {
   quantidade: createNumberOption({ description: "Qtd de ganhadores sorteados (1-50).", required: true, min_value: 1, max_value: 50 }),
@@ -25,6 +37,13 @@ const options = {
 @Declare({ ignore: IgnoreCommand.Slash, name: "drop", aliases: ["sorteio"], description: "Crie um sorteio de coins por tempo." })
 @Options(options)
 export default class DropCommand extends Command {
+  async onOptionsError(ctx: CommandContext<typeof options>) {
+    return await ctx.write({
+      content: USAGE_MSG,
+      flags: MessageFlags.Ephemeral,
+    });
+  }
+
   async run(ctx: CommandContext<typeof options>) {
     if (!ctx.guildId) return;
 
@@ -34,28 +53,16 @@ export default class DropCommand extends Command {
     const allowAdm = ctx.options.permitir_adm ?? false;
     const channelId = ctx.options.canal?.id ?? ctx.channelId;
 
-
     if (
       !Number.isInteger(qtd) || qtd < 1 || qtd > 50 ||
       !Number.isInteger(valor) || valor < 1 ||
       !ms || ms < 10_000 || ms > 86_400_000
     ) {
       return await ctx.write({
-        content: [
-          "❌ **Uso incorreto do comando!**",
-          "",
-          "**Formato:** `!drop <quantidade> <tempo> <valor> [permitir_adm] [canal]`",
-          "**Exemplos:**",
-          "• `!drop 5 1m 500` *(5 ganhadores, 1 minuto, 500 coins cada)*",
-          "• `!drop 3 30s 1000 true` *(permite ADMs)*",
-          "• `!drop 2 5m 2500 false #geral` *(envia em outro canal)*",
-          "",
-          "-# **Limites:** Quantidade `1 a 50` • Tempo `10s a 24h` (`s`, `m`, `h`) • Valor `1 a 10.000.000`",
-        ].join("\n"),
+        content: USAGE_MSG,
         flags: MessageFlags.Ephemeral,
       });
     }
-
 
     const total = qtd * valor;
     const author = await userModel.findOneAndUpdate(
@@ -103,8 +110,9 @@ export default class DropCommand extends Command {
     });
     if (!msg) return await ctx.write({ content: "Sem permissão para enviar no canal (coins devolvidos).", flags: MessageFlags.Ephemeral });
 
-    if (ctx.interaction || channelId !== ctx.channelId) {
-      await ctx.write({ content: `Drop enviado em <#${channelId}>!`, flags: MessageFlags.Ephemeral });
+    // Se enviou em outro canal, apenas reage com ✅ na mensagem do comando em vez de mandar 2ª mensagem
+    if (channelId !== ctx.channelId && ctx.message) {
+      await ctx.message.react("✅").catch(() => {});
     }
 
     const collector = msg.createComponentCollector({
@@ -112,7 +120,6 @@ export default class DropCommand extends Command {
       filter: (i) => i.customId === "join_drop",
       onStop: async () => {
         closed = true;
-        // Embaralha os participantes e seleciona até 'qtd' ganhadores
         const shuffled = [...participants].sort(() => Math.random() - 0.5);
         const winners = shuffled.slice(0, qtd);
 
@@ -124,7 +131,6 @@ export default class DropCommand extends Command {
           );
         }
 
-        // Reembolsa o criador caso tenha menos participantes que vagas
         const sobra = qtd - winners.length;
         if (sobra > 0) {
           await userModel.findOneAndUpdate(
@@ -133,13 +139,8 @@ export default class DropCommand extends Command {
           );
         }
 
+        // Apenas edita o embed original com os ganhadores (sem mandar nova mensagem)
         await msg.edit(getUI(true, winners)).catch(() => {});
-
-        if (winners.length > 0) {
-          await ctx.client.messages.write(channelId, {
-            content: `🎉 Parabéns ${winners.map((id) => `<@${id}>`).join(", ")}! Vocês ganharam <:money:1576742261776060487> **${valor.toLocaleString("pt-BR")}** coins cada no drop de ${ctx.author}!`,
-          }).catch(() => {});
-        }
       },
     });
 
@@ -153,8 +154,9 @@ export default class DropCommand extends Command {
       }
 
       participants.add(i.user.id);
+      // Apenas atualiza o botão e o embed (sem mandar followup)
       await i.update(getUI(false));
-      await i.followup({ content: "✅ Você entrou no drop! Aguarde o tempo acabar para o sorteio.", flags: MessageFlags.Ephemeral });
     });
   }
 }
+
