@@ -16,14 +16,15 @@ const options = {
 @Options(options)
 export default class CoinsCommand extends Command {
   async run(ctx: CommandContext<typeof options>) {
-    let {user: usr} = ctx.options
+    let {user: usr} = ctx.options || ctx.author
     await ctx.deferReply();
 
     const user = await userModel
-      .findOne({ userId: String(usr?.id) })
+      .findOne({ userId: String(usr.id) })
+
 
     if (!user) {
-      const newUser = new userModel({ userId: String(usr?.id) });
+      const newUser = new userModel({ userId: String(user.id) });
       await newUser.save();
       return await ctx.editOrReply({
         content: `${ctx.author} | Use o comando novamente.`,
@@ -39,8 +40,9 @@ export default class CoinsCommand extends Command {
             },
           })) + 1
         }**.`;
+      const pronoun = usr.id === usr.author.id ? 'Você' : usr.username
     return await ctx.editOrReply({
-      content: `${user.userId === usr?.id ? 'Você' : usr?.username} tem <:money:1576742261776060487> ${user.coins.toLocaleString("pt-BR")} coins em sua carteira.${extra}`,
+      content: `${pronoun} tem <:money:1576742261776060487> ${user.coins.toLocaleString("pt-BR")} coins em sua carteira.${extra}`,
     });
   }
 }
