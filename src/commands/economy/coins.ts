@@ -12,7 +12,6 @@ const options = {
   name: "coins",
   aliases: ["c"],
   description: "Veja quantos coins possui.",
-  ignore: IgnoreCommand.Slash,
 })
 @Options(options)
 export default class CoinsCommand extends Command {

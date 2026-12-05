@@ -1,10 +1,10 @@
 import { Declare, Command, type CommandContext, IgnoreCommand } from "seyfert";
 import { userModel } from "../../database/schemas/_user.ts";
+
 @Declare({
   name: "daily",
   aliases: ["d"],
   description: "Resgate seu báu diário.",
-  ignore: IgnoreCommand.Slash,
 })
 export default class DailyCommand extends Command {
   async run(ctx: CommandContext) {

@@ -4,9 +4,11 @@ import {
   Message,
   PresenceUpdateStatus,
   ActivityType,
+  definePlugins,
 } from "seyfert";
 import mongo from "./database/mongo.ts";
 import { userModel } from "./database/schemas/_user.ts";
+import { Yuna } from "yunaforseyfert";
 
 declare module "seyfert" {
   interface SeyfertRegistry {
@@ -39,9 +41,24 @@ const client = new Client({
       content: "<:loading:1578488249314443438> Carregando...",
     }),
   },
+  plugins: definePlugins(
+        Yuna.plugin({
+            // ...
+            resolver: {
+              useFallbackSubCommand: true,
+              /**
+               * Event to be emitted each time the commands are prepared.
+              */
+              afterPrepare: (metadata) => {
+                  client.logger.debug(`Ready to use ${metadata.commands.length} commands !`);
+              },
+            }, // or simply resolver: true to enable it with default settings,
+        }),
+    ),
 });
 
 client.start().then(() => {
   mongo();
   client.uploadCommands({ cachePath: "./commands.json" });
-});
+  Yuna.commands.prepare(client /* your bot's client */)
+})

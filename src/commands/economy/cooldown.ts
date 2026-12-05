@@ -11,7 +11,6 @@ import { userModel } from "../../database/schemas/_user.ts";
   name: "cooldown",
   aliases: ["cd"],
   description: "Verifique seu cooldown.",
-  ignore: IgnoreCommand.Slash,
 })
 export default class CooldownCommand extends Command {
   async run(ctx: CommandContext) {
