@@ -1,0 +1,100 @@
+import {
+  Declare,
+  Command,
+  type CommandContext,
+  IgnoreCommand,
+  createUserOption,
+  Options,
+  createStringOption,
+  createNumberOption,
+  MessageFlags,
+} from "seyfert";
+import { userModel } from "../../database/schemas/_user.ts";
+
+const options = {
+  user: createUserOption({
+    description: "Selecione um usuário.",
+    required: true,
+  }),
+  type: createStringOption({
+    description: "Qual tipo de operação? (Set, Add, Rmv)",
+    required: true,
+  }),
+  coins: createNumberOption({
+    description: "Quanto deseja modificar.",
+    required: true,
+  }),
+};
+
+@Declare({
+  name: "setcoins",
+  aliases: ["stc"],
+  description: "Altere os coins de alguém.",
+})
+@Options(options)
+export default class SetCoinsCommand extends Command {
+  async run(ctx: CommandContext<typeof options>) {
+    if (ctx.author.id !== "1534369975085568032") {
+      return await ctx.write({
+        content: "Em manunteção.",
+        flags: MessageFlags.Ephemeral,
+      });
+    }
+    let usr = ctx.options.user;
+    let type = ctx.options.type;
+    let coins =
+      Number(ctx.options.coins) > 10000000
+        ? 10000000
+        : Number(ctx.options.coins);
+
+    await ctx.deferReply();
+
+    if (usr.bot) {
+      return await ctx.editOrReply({
+        content: `Aplicações não são suportadas.`,
+      });
+    }
+
+    const user = await userModel.findOne({ userId: String(usr.id) });
+
+    if (!user) {
+      const newUser = new userModel({ userId: String(usr.id) });
+      await newUser.save();
+      return await ctx.editOrReply({
+        content: `${ctx.author} | Use o comando novamente.`,
+      });
+    }
+
+    switch (type) {
+      case "add":
+        let sv = (user.coins += coins);
+        await user.save();
+        return await ctx.editOrReply({
+          content: `${usr} agora tem <:money:1576742261776060487> ${sv.toLocaleString("pt-BR")} coins em sua carteira.`,
+        });
+        break;
+      case "rmv":
+        let s = (user.coins -= coins);
+        await user.save();
+        return await ctx.editOrReply({
+          content: `${usr} agora tem <:money:1576742261776060487> ${s.toLocaleString("pt-BR")} coins em sua carteira.`,
+        });
+
+        break;
+      case "set":
+        let v = (user.coins = coins);
+        await user.save();
+        return await ctx.editOrReply({
+          content: `${usr} agora tem <:money:1576742261776060487> ${v.toLocaleString("pt-BR")} coins em sua carteira.`,
+        });
+        break;
+
+      default:
+        return await ctx.editOrReply({
+          content: `Tipo inválido! Use "add", "set" ou "rmv".`,
+          flags: MessageFlags.Ephemeral,
+        });
+        break;
+    }
+  }
+}

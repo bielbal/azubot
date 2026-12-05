@@ -1,11 +1,17 @@
-import { Declare, Command, type CommandContext, IgnoreCommand, createUserOption, Options } from "seyfert";
+import {
+  Declare,
+  Command,
+  type CommandContext,
+  IgnoreCommand,
+  createUserOption,
+  Options,
+} from "seyfert";
 import { userModel } from "../../database/schemas/_user.ts";
 
 const options = {
-    user: createUserOption({
-        description: 'Seleione um usuário.',
-  
-    })
+  user: createUserOption({
+    description: "Selecione um usuário.",
+  }),
 };
 
 @Declare({
@@ -16,17 +22,15 @@ const options = {
 @Options(options)
 export default class CoinsCommand extends Command {
   async run(ctx: CommandContext<typeof options>) {
-    let usr = ctx.options.user??ctx.author
+    let usr = ctx.options.user ?? ctx.author;
     await ctx.deferReply();
 
     if (usr.bot) {
       return await ctx.editOrReply({
-        content: `Aplicações não são suportadas.`
-      })
+        content: `Aplicações não são suportadas.`,
+      });
     }
-    const user = await userModel
-      .findOne({ userId: String(usr.id) })
-
+    const user = await userModel.findOne({ userId: String(usr.id) });
 
     if (!user) {
       const newUser = new userModel({ userId: String(usr.id) });
@@ -45,11 +49,9 @@ export default class CoinsCommand extends Command {
             },
           })) + 1
         }**.`;
-      const pronoun = usr.id === ctx.author.id ? 'Você' : usr.username
+    const pronoun = usr.id === ctx.author.id ? "Você" : usr.username;
     return await ctx.editOrReply({
       content: `${pronoun} tem <:money:1576742261776060487> ${user.coins.toLocaleString("pt-BR")} coins em sua carteira.${extra}`,
     });
   }
 }
-
-

@@ -17,9 +17,7 @@ declare module "seyfert" {
   }
 }
 
-
-
-const client = new Client({ 
+const client = new Client({
   presence: (shardId) => ({
     status: PresenceUpdateStatus.Online,
     activities: [
@@ -39,16 +37,15 @@ const client = new Client({
     deferReplyResponse: (ctx) => ({
       content: "<:loading:1578488249314443438> Carregando...",
     }),
-  },
+  }, 
   plugins: definePlugins(
-        Yuna.plugin({
-          parser: true
-        })
-    ),
+    Yuna.plugin({
+      parser: true,
+    }),
+  ),
 });
 
 client.start().then(() => {
   mongo();
   client.uploadCommands({ cachePath: "./commands.json" });
-
-})
+});
