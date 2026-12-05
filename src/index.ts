@@ -33,7 +33,7 @@ const client = new Client({
   }),
   commands: {
     prefix: () => {
-      return ["."];
+      return ["a"];
     },
     reply: (ctx) => true,
     deferReplyResponse: (ctx) => ({
