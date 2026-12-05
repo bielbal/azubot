@@ -16,7 +16,7 @@ const options = {
 @Options(options)
 export default class CoinsCommand extends Command {
   async run(ctx: CommandContext<typeof options>) {
-    let {user: usr} = ctx.options || ctx.author
+    let usr = ctx.options??ctx.author
     await ctx.deferReply();
 
     const user = await userModel
