@@ -4,7 +4,7 @@ import { userModel } from "../../database/schemas/_user.ts";
 const options = {
     user: createUserOption({
         description: 'Seleione um usuário.',
-        required: false
+  
     })
 };
 
