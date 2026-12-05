@@ -70,7 +70,10 @@ export default class DropCommand extends Command {
       { $inc: { coins: -total } }
     );
     if (!author) {
-      return await ctx.write({ content: `Saldo insuficiente! Precisa de <:money:1576742261776060487> **${total.toLocaleString("pt-BR")}** coins.`, flags: MessageFlags.Ephemeral });
+      return await ctx.write({
+        content: `Saldo insuficiente! Você precisa de <:money:1576742261776060487> **${total.toLocaleString("pt-BR")}** coins na carteira.`,
+        flags: MessageFlags.Ephemeral,
+      });
     }
 
     const participants = new Set<string>();
@@ -79,28 +82,68 @@ export default class DropCommand extends Command {
 
     const getUI = (ended = false, winners: string[] = []) => {
       const embed = new Embed()
-        .setTitle(ended ? "🎉 Drop Encerrado!" : "🎉 Drop de Coins!")
-        .setColor(ended ? 0x95a5a6 : 0x2ecc71)
-        .setDescription(`Criado por ${ctx.author} • Prêmio: <:money:1576742261776060487> **${valor.toLocaleString("pt-BR")}** coins/ganhador`)
+        .setAuthor({
+          name: `Drop patrocinado por ${ctx.author.username}`,
+          iconUrl: ctx.author.avatarURL(),
+        })
+        .setTitle(ended ? "✨ Drop de Coins Encerrado" : "🎁 Novo Drop de Coins!")
+        .setColor(ended ? 0x2b2d31 : 0xf1c40f)
+        .setDescription(
+          ended
+            ? `O sorteio de ${ctx.author} chegou ao fim! Confira abaixo os sorteados que levaram os prêmios.`
+            : `${ctx.author} lançou um sorteio relâmpago! Clique no botão abaixo para garantir sua participação antes que o tempo acabe.`
+        )
         .addFields(
-          { name: "Ganhadores", value: `**${qtd}**`, inline: true },
-          { name: "Participantes", value: `**${participants.size}**`, inline: true },
-          { name: "Encerra", value: ended ? "Finalizado" : `<t:${end}:R>`, inline: true },
-          { name: "ADMs", value: allowAdm ? "✅ Liberado" : "❌ Bloqueado", inline: true }
-        );
+          {
+            name: "💰 Prêmio Individual",
+            value: `<:money:1576742261776060487> **${valor.toLocaleString("pt-BR")}** coins`,
+            inline: true,
+          },
+          {
+            name: "🏆 Ganhadores",
+            value: `**${qtd}** ${qtd === 1 ? "sorteado" : "sorteados"}`,
+            inline: true,
+          },
+          {
+            name: ended ? "⏱️ Status" : "⏳ Encerra",
+            value: ended ? "`Finalizado`" : `<t:${end}:R>`,
+            inline: true,
+          },
+          {
+            name: "🎟️ Participantes",
+            value: `**${participants.size}** ${participants.size === 1 ? "inscrito" : "inscritos"}`,
+            inline: true,
+          },
+          {
+            name: "🛡️ Regra ADM",
+            value: allowAdm ? "`Liberado`" : "`Bloqueado`",
+            inline: true,
+          }
+        )
+        .setFooter({ text: ended ? "Prêmios entregues automaticamente" : "Clique em Participar para entrar" })
+        .setTimestamp();
 
       if (ended) {
-        const lista = winners.length ? winners.map((id, i) => `**${i + 1}.** <@${id}>`).join("\n") : "*Ninguém participou*";
-        embed.addFields({ name: `🏆 Sorteados (${winners.length}/${qtd})`, value: lista, inline: false });
+        const lista = winners.length
+          ? winners.map((id, i) => `**${i + 1}.** <@${id}> — +<:money:1576742261776060487> **${valor.toLocaleString("pt-BR")}**`).join("\n")
+          : "*Nenhum participante se inscreveu a tempo.*";
+
+        embed.addFields({
+          name: `🎊 Lista de Vencedores (${winners.length}/${qtd})`,
+          value: lista,
+          inline: false,
+        });
       }
 
       const row = new ActionRow<Button>().addComponents(
         new Button()
           .setCustomId("join_drop")
-          .setLabel(`Participar (${participants.size})`)
+          .setLabel(ended ? `Encerrado (${participants.size})` : `Participar (${participants.size})`)
+          .setEmoji(ended ? "🔒" : "🎉")
           .setStyle(ended ? ButtonStyle.Secondary : ButtonStyle.Success)
           .setDisabled(ended)
       );
+
       return { embeds: [embed], components: [row] };
     };
 
@@ -108,9 +151,13 @@ export default class DropCommand extends Command {
       await userModel.findOneAndUpdate({ userId: String(ctx.author.id) }, { $inc: { coins: total } });
       return null;
     });
-    if (!msg) return await ctx.write({ content: "Sem permissão para enviar no canal (coins devolvidos).", flags: MessageFlags.Ephemeral });
+    if (!msg) {
+      return await ctx.write({
+        content: "Não tenho permissão para enviar mensagens nesse canal (seus coins foram devolvidos).",
+        flags: MessageFlags.Ephemeral,
+      });
+    }
 
-    // Se enviou em outro canal, apenas reage com ✅ na mensagem do comando em vez de mandar 2ª mensagem
     if (channelId !== ctx.channelId && ctx.message) {
       await ctx.message.react("✅").catch(() => {});
     }
@@ -139,24 +186,33 @@ export default class DropCommand extends Command {
           );
         }
 
-        // Apenas edita o embed original com os ganhadores (sem mandar nova mensagem)
         await msg.edit(getUI(true, winners)).catch(() => {});
+
+        // Mensagem elegante mencionando os ganhadores no chat ao encerrar
+        if (winners.length > 0) {
+          const mencoes = winners.map((id) => `<@${id}>`).join(", ");
+          await ctx.client.messages.write(channelId, {
+            content: [
+              `🎉 **Resultado do Drop de ${ctx.author}!**`,
+              `Parabéns ${mencoes}! ${winners.length === 1 ? "Você levou" : "Vocês levaram"} <:money:1576742261776060487> **${valor.toLocaleString("pt-BR")}** coins ${winners.length === 1 ? "" : "cada "}direto para a carteira!`,
+            ].join("\n"),
+            message_reference: { message_id: msg.id },
+          }).catch(() => {});
+        }
       },
     });
 
     collector.run("join_drop", async (i) => {
       if (i.user.bot || closed) return;
       if (!allowAdm && i.user.id !== ctx.author.id && i.member?.permissions?.has(PermissionFlagsBits.Administrator)) {
-        return await i.write({ content: "ADMs não podem participar deste drop!", flags: MessageFlags.Ephemeral });
+        return await i.write({ content: "Administradores não podem participar deste drop!", flags: MessageFlags.Ephemeral }).catch(() => {});
       }
       if (participants.has(i.user.id)) {
-        return await i.write({ content: "Você já está participando deste drop!", flags: MessageFlags.Ephemeral });
+        return await i.write({ content: "Você já garantiu sua vaga neste drop!", flags: MessageFlags.Ephemeral }).catch(() => {});
       }
 
       participants.add(i.user.id);
-      // Apenas atualiza o botão e o embed (sem mandar followup)
-      await i.update(getUI(false));
+      await i.update(getUI(false)).catch(() => {});
     });
   }
 }
-
